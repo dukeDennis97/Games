@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DG ARCADE | Denilson Mini Games</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#080808;color:white;
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+header{
+  padding:25px 15px;text-align:center;
+  background:linear-gradient(135deg,#160000,#080808);
+  border-bottom:2px solid #ff2020;
+}
+.logo{font-size:32px;font-weight:900;color:#ff2929}
+header p{color:#aaa;margin-top:8px}
+nav{display:flex;justify-content:center;gap:18px;padding:15px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;font-weight:bold}
+nav a:hover{color:#ff2929}
+.hero{text-align:center;padding:35px 15px}
+.hero h1{font-size:35px;margin-bottom:12px}
+.hero span{color:#ff2929}
+.hero p{color:#aaa}
+.games{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:18px;padding:20px;max-width:1000px;margin:auto
+}
+.card{
+  background:#151515;border:1px solid #333;
+  border-radius:15px;padding:22px;text-align:center;
+  transition:.2s
+}
+.card:hover{border-color:#ff2929;transform:translateY(-5px)}
+.emoji{font-size:50px;margin-bottom:15px}
+.card h2{margin-bottom:10px}
+.card p{color:#aaa;font-size:14px;min-height:35px}
+button{
+  background:#ff2525;color:white;border:0;
+  padding:12px 20px;border-radius:8px;
+  font-weight:bold;cursor:pointer;margin-top:15px
+}
+button:hover{background:#c90000}
+.game-area{
+  display:none;text-align:center;margin:20px auto;
+  padding:20px;max-width:500px;background:#151515;
+  border:1px solid #ff2929;border-radius:15px
+}
+.game-area h2{margin-bottom:15px}
+.game-area p{margin:12px}
+#raceTrack{
+  width:240px;height:300px;background:#292929;
+  margin:15px auto;position:relative;overflow:hidden;
+  border-left:5px solid white;border-right:5px solid white
+}
+#runner{position:absolute;bottom:10px;left:100px;font-size:35px}
+#obstacle{position:absolute;top:0;left:100px;font-size:30px}
+#snakeBoard{
+  display:grid;grid-template-columns:repeat(10,25px);
+  gap:2px;justify-content:center;margin:15px auto
+}
+.cell{width:25px;height:25px;background:#292929;border-radius:3px}
+.snake{background:#20d060}
+.food{background:#ff2929;border-radius:50%}
+footer{text-align:center;color:#777;padding:30px}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">DG ARCADE</div>
+  <p>DENILSON MINI GAMES</p>
+</header>
+
+<nav>
+  <a href="#home">HOME</a>
+  <a href="#games">GAMES</a>
+  <a href="#about">ABOUT</a>
+</nav>
+
+<section class="hero" id="home">
+  <h1>WELCOME TO <span>DG ARCADE</span></h1>
+  <p>Play hard. Beat records. Become a legend.</p>
+</section>
+
+<section class="games" id="games">
+
+<div class="card">
+  <div class="emoji">🏎️</div>
+  <h2>Speed Rush</h2>
+  <p>Dodge obstacles and survive the race!</p>
+  <button onclick="startRace()">PLAY NOW</button>
+</div>
+
+<div class="card">
+  <div class="emoji">🧠</div>
+  <h2>Brain Test</h2>
+  <p>Test your brain with quick maths questions.</p>
+  <button onclick="startBrain()">PLAY NOW</button>
+</div>
+
+<div class="card">
+  <div class="emoji">🎯</div>
+  <h2>Target Rush</h2>
+  <p>Click the target as many times as possible!</p>
+  <button onclick="startTarget()">PLAY NOW</button>
+</div>
+
+<div class="card">
+  <div class="emoji">🐍</div>
+  <h2>Snake X</h2>
+  <p>Eat food and grow your snake.</p>
+  <button onclick="startSnake()">PLAY NOW</button>
+</div>
+
+</section>
+
+<section class="game-area" id="gameArea">
+  <h2 id="gameTitle">GAME</h2>
+  <div id="gameContent"></div>
+  <button onclick="closeGame()">CLOSE GAME</button>
+</section>
+
+<section class="hero" id="about">
+  <h2>ABOUT DG ARCADE</h2>
+  <p>A mini gaming universe built for fun.</p>
+</section>
+
+<footer>
+  © 2026 DG ARCADE | Created by Denilson
+</footer>
+
+<script>
+const area=document.getElementById("gameArea");
+const title=document.getElementById("gameTitle");
+const content=document.getElementById("gameContent");
+let timers=[];
+
+function showGame(name){
+  timers.forEach(clearInterval);
+  timers=[];
+  title.textContent=name;
+  content.innerHTML="";
+  area.style.display="block";
+  area.scrollIntoView({behavior:"smooth"});
+}
+function closeGame(){
+  timers.forEach(clearInterval);
+  timers=[];
+  area.style.display="none";
+  content.innerHTML="";
+}
+
+// BRAIN TEST
+function startBrain(){
+  showGame("🧠 BRAIN TEST");
+  let score=0,a,b,answer;
+  content.innerHTML=`
+    <p id="question"></p>
+    <input id="answer" type="number" placeholder="Your answer"
+    style="padding:12px;width:150px">
+    <button onclick="checkBrain()">SUBMIT</button>
+    <p id="brainScore">Score: 0</p>`;
+  function question(){
+    a=Math.floor(Math.random()*15)+1;
+    b=Math.floor(Math.random()*15)+1;
+    answer=a+b;
+    document.getElementById("question").textContent=`${a} + ${b} = ?`;
+    document.getElementById("answer").value="";
+  }
+  window.checkBrain=function(){
+    let val=Number(document.getElementById("answer").value);
+    if(val===answer){score++;document.getElementById("brainScore").textContent="Score: "+score;}
+    else{document.getElementById("brainScore").textContent="Wrong! Score: "+score;}
+    question();
+  };
+  question();
+}
+
+// TARGET RUSH
+function startTarget(){
+  showGame("🎯 TARGET RUSH");
+  let score=0,time=20;
+  content.innerHTML=`
+    <p id="targetScore">Score: 0</p>
+    <p id="targetTime">Time: 20</p>
+    <button id="target" style="font-size:25px">🎯 HIT!</button>
+    <p id="targetMessage">Hit the target before time runs out!</p>`;
+  document.getElementById("target").onclick=()=>{
+    if(time>0){
+      score++;
+      document.getElementById("targetScore").textContent="Score: "+score;
+    }
+  };
+  const timer=setInterval(()=>{
+    time--;
+    document.getElementById("targetTime").textContent="Time: "+time;
+    if(time<=0){
+      clearInterval(timer);
+      document.getElementById("targetMessage").textContent="Game over! Final score: "+score;
+    }
+  },1000);
+  timers.push(timer);
+}
+
+// SPEED RUSH
+function startRace(){
+  showGame("🏎️ SPEED RUSH");
+  let lane=1,score=0,playing=true;
+  content.innerHTML=`
+    <p>Use LEFT and RIGHT buttons to dodge!</p>
+    <p id="raceScore">Score: 0</p>
+    <div id="raceTrack">
+      <div id="runner">🏎️</div>
+      <div id="obstacle">🚧</div>
+    </div>
+    <button onclick="moveRace(-1)">⬅️ LEFT</button>
+    <button onclick="moveRace(1)">RIGHT ➡️</button>
+    <p id="raceMessage">Good luck!</p>`;
+  const runner=document.getElementById("runner");
+  const obstacle=document.getElementById("obstacle");
+  let obstacleLane=Math.floor(Math.random()*3);
+  let obstacleY=0;
+  function update(){
+    runner.style.left=(lane*75+20)+"px";
+    obstacle.style.left=(obstacleLane*75+20)+"px";
+    obstacle.style.top=obstacleY+"px";
+  }
+  window.moveRace=function(direction){
+    if(!playing)return;
+    lane=Math.max(0,Math.min(2,lane+direction));
+    update();
+  };
+  const timer=setInterval(()=>{
+    if(!playing)return;
+    obstacleY+=9;
+    if(obstacleY>250){
+      obstacleY=0;
+      obstacleLane=Math.floor(Math.random()*3);
+      score++;
+      document.getElementById("raceScore").textContent="Score: "+score;
+    }
+    if(obstacleY>210 && obstacleY<270 && lane===obstacleLane){
+      playing=false;
+      document.getElementById("raceMessage").textContent="CRASH! Final score: "+score;
+      clearInterval(timer);
+    }
+    update();
+  },100);
+  timers.push(timer);
+  update();
+}
+
+// SNAKE X
+function startSnake(){
+  showGame("🐍 SNAKE X");
+  content.innerHTML=`
+    <p>Use the arrow buttons to move.</p>
+    <p id="snakeScore">Score: 0</p>
+    <div id="snakeBoard"></div>
+    <div>
+      <button onclick="changeSnake(0,-1)">⬆️</button><br>
+      <button onclick="changeSnake(-1,0)">⬅️</button>
+      <button onclick="changeSnake(0,1)">⬇️</button>
+      <button onclick="changeSnake(1,0)">➡️</button>
+    </div>
+    <p id="snakeMessage">Eat the red food!</p>`;
+  let snake=[44,45,46],food=25,dx=1,dy=0,score=0,playing=true;
+  window.changeSnake=function(x,y){
+    if(x===-dx && y===-dy)return;
+    dx=x;dy=y;
+  };
+  function draw(){
+    const board=document.getElementById("snakeBoard");
+    if(!board)return;
+    board.innerHTML="";
+    for(let i=0;i<100;i++){
+      const cell=document.createElement("div");
+      cell.className="cell";
+      if(snake.includes(i))cell.classList.add("snake");
+      if(i===food)cell.classList.add("food");
+      board.appendChild(cell);
+    }
+  }
+  const timer=setInterval(()=>{
+    if(!playing)return;
+    let head=snake[snake.length-1];
+    let x=head%10+dx,y=Math.floor(head/10)+dy;
+    let next=y*10+x;
+    if(x<0||x>9||y<0||y>9||snake.includes(next)){
+      playing=false;
+      document.getElementById("snakeMessage").textContent="Game over! Score: "+score;
+      clearInterval(timer);
+      return;
+    }
+    snake.push(next);
+    if(next===food){
+      score++;
+      document.getElementById("snakeScore").textContent="Score: "+score;
+      food=Math.floor(Math.random()*100);
+      while(snake.includes(food))food=Math.floor(Math.random()*100);
+    }else snake.shift();
+    draw();
+  },250);
+  timers.push(timer);
+  draw();
+}
+</script>
+</body>
+</html>
