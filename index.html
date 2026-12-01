@@ -313,3 +313,571 @@ function startSnake(){
 </script>
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DG ARCADE 2.0</title>
+<style>
+:root{
+ --bg:#080808;--panel:#151515;--text:#fff;
+ --muted:#aaa;--accent:#ff2929;--border:#333;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;transition:.25s;
+}
+body[data-theme="blue"]{--accent:#168bff;--bg:#06101d;--panel:#102035;--border:#23466b}
+body[data-theme="purple"]{--accent:#bd55ff;--bg:#100718;--panel:#21112e;--border:#503269}
+body[data-theme="green"]{--accent:#26e67b;--bg:#06150d;--panel:#102719;--border:#28563a}
+button,input,select{font:inherit}
+button{
+ background:var(--accent);color:white;border:0;
+ padding:11px 17px;border-radius:9px;
+ font-weight:bold;cursor:pointer;
+}
+button:disabled{opacity:.5}
+button:hover{filter:brightness(1.2)}
+input,select{
+ background:#090909;color:white;border:1px solid var(--border);
+ padding:12px;border-radius:8px;max-width:100%;
+}
+header{
+ background:var(--panel);padding:17px;
+ border-bottom:2px solid var(--accent);
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;flex-wrap:wrap;
+}
+.logo{font-size:25px;font-weight:900;color:var(--accent)}
+.profile-small{display:flex;align-items:center;gap:9px}
+.avatar{font-size:28px}
+nav{
+ display:flex;gap:9px;overflow-x:auto;padding:12px;
+ background:var(--panel);position:sticky;top:0;z-index:5
+}
+nav button{white-space:nowrap;background:#292929}
+nav button.active{background:var(--accent)}
+main{max-width:1000px;margin:auto;padding:18px}
+.page{display:none}
+.page.active{display:block}
+.hero{
+ text-align:center;padding:38px 12px;
+ background:linear-gradient(135deg,var(--panel),var(--bg));
+ border-radius:15px;margin-bottom:20px
+}
+.hero h1{font-size:clamp(28px,6vw,46px);margin:8px}
+.hero span{color:var(--accent)}
+.muted{color:var(--muted)}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:15px
+}
+.card,.panel{
+ background:var(--panel);border:1px solid var(--border);
+ padding:19px;border-radius:14px;margin-bottom:15px
+}
+.card{text-align:center}
+.game-icon{font-size:48px}
+.card h3{margin:10px}
+.card p{color:var(--muted);font-size:14px}
+.stat-grid{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:10px
+}
+.stat{
+ background:var(--panel);padding:15px;border-radius:12px;
+ text-align:center;border:1px solid var(--border)
+}
+.stat strong{display:block;font-size:23px;color:var(--accent)}
+.bar{height:10px;background:#333;border-radius:20px;overflow:hidden}
+.bar div{height:100%;background:var(--accent);width:0}
+.avatar-list,.theme-list{
+ display:flex;gap:10px;flex-wrap:wrap;margin:12px 0
+}
+.avatar-choice,.theme-choice{
+ background:#292929;border:2px solid transparent;font-size:25px
+}
+.avatar-choice.selected,.theme-choice.selected{border-color:var(--accent)}
+.game-area{
+ background:var(--panel);border:1px solid var(--accent);
+ padding:18px;border-radius:15px;text-align:center
+}
+.game-area canvas{max-width:100%}
+#raceTrack{
+ width:min(330px,90vw);height:390px;background:#303030;
+ border-left:7px solid white;border-right:7px solid white;
+ position:relative;overflow:hidden;margin:15px auto;
+}
+.road-line{
+ position:absolute;left:33.33%;width:4px;height:100%;
+ background:repeating-linear-gradient(to bottom,white 0 25px,transparent 25px 55px);
+ opacity:.7
+}
+.road-line.two{left:66.66%}
+.racer,.traffic,.coin{
+ position:absolute;transform:translateX(-50%);font-size:30px;
+}
+.racer{bottom:12px;z-index:2}
+.traffic{top:-40px}
+.coin{top:-40px;font-size:25px}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#snakeBoard{
+ display:grid;grid-template-columns:repeat(15, min(5.5vw,24px));
+ gap:2px;justify-content:center;margin:15px auto;
+ touch-action:none;user-select:none;
+}
+.cell{
+ width:min(5.5vw,24px);height:min(5.5vw,24px);
+ background:#292929;border-radius:3px
+}
+.cell.snake{background:var(--accent)}
+.cell.food{background:#ffdf33;border-radius:50%}
+#targetArea{
+ height:260px;position:relative;background:#101010;
+ border:1px solid var(--border);border-radius:12px;overflow:hidden
+}
+#targetButton{position:absolute;left:45%;top:40%;font-size:25px}
+table{width:100%;border-collapse:collapse;text-align:left}
+td,th{padding:11px;border-bottom:1px solid var(--border)}
+th{color:var(--accent)}
+.badge-item{display:inline-block;padding:9px;background:#292929;border-radius:10px;margin:5px}
+footer{text-align:center;color:var(--muted);padding:25px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">⚡ DG ARCADE 2.0</div>
+ <div class="profile-small">
+  <span class="avatar" id="smallAvatar">🎮</span>
+  <span id="smallName">Player</span>
+  <button onclick="showPage('profile')">PROFILE</button>
+ </div>
+</header>
+
+<nav>
+ <button class="active" onclick="showPage('home',this)">HOME</button>
+ <button onclick="showPage('games',this)">GAMES</button>
+ <button onclick="showPage('leaderboard',this)">🏆 LEADERBOARD</button>
+ <button onclick="showPage('profile',this)">PLAYER</button>
+ <button onclick="showPage('settings',this)">THEMES</button>
+</nav>
+
+<main>
+
+<section id="home" class="page active">
+ <div class="hero">
+  <h1>WELCOME TO <span>DG ARCADE</span></h1>
+  <p>Your games. Your rules. Your legend.</p>
+  <button onclick="showPage('games')">PLAY NOW 🎮</button>
+ </div>
+ <div class="stat-grid">
+  <div class="stat"><strong id="homeLevel">1</strong>LEVEL</div>
+  <div class="stat"><strong id="homeXP">0</strong>XP</div>
+  <div class="stat"><strong id="homeGames">0</strong>GAMES PLAYED</div>
+ </div>
+ <div class="panel">
+  <h3>⭐ XP PROGRESS</h3>
+  <div class="bar"><div id="homeBar"></div></div>
+  <p id="homeProgress" class="muted">0 / 100 XP to next level</p>
+ </div>
+ <h2>🔥 Featured games</h2>
+ <div class="grid">
+  <div class="card"><div class="game-icon">🏎️</div><h3>Speed Rush</h3><button onclick="startRace()">PLAY</button></div>
+  <div class="card"><div class="game-icon">🐍</div><h3>Snake X</h3><button onclick="startSnake()">PLAY</button></div>
+ </div>
+</section>
+
+<section id="games" class="page">
+ <h1>🎮 GAME ZONE</h1>
+ <p class="muted">Choose your next challenge.</p>
+ <div class="grid">
+  <div class="card"><div class="game-icon">🏎️</div><h3>Speed Rush</h3><p>Dodge traffic and collect coins.</p><button onclick="startRace()">PLAY NOW</button></div>
+  <div class="card"><div class="game-icon">🧠</div><h3>Brain Test</h3><p>Challenge your maths skills.</p><button onclick="startBrain()">PLAY NOW</button></div>
+  <div class="card"><div class="game-icon">🎯</div><h3>Target Rush</h3><p>Hit as many targets as possible.</p><button onclick="startTarget()">PLAY NOW</button></div>
+  <div class="card"><div class="game-icon">🐍</div><h3>Snake X</h3><p>Swipe to move and collect food.</p><button onclick="startSnake()">PLAY NOW</button></div>
+ </div>
+</section>
+
+<section id="profile" class="page">
+ <h1>👤 PLAYER PROFILE</h1>
+ <div class="panel">
+  <div style="font-size:55px" id="profileAvatar">🎮</div>
+  <h2 id="profileName">Player</h2>
+  <p id="profileLevel">Level 1</p>
+  <p id="profileXP" class="muted">0 XP</p>
+  <button onclick="editProfile()">CHANGE USERNAME</button>
+ </div>
+ <h3>Choose your avatar</h3>
+ <div class="avatar-list" id="avatarList">
+  <button class="avatar-choice" onclick="chooseAvatar('🎮')">🎮</button>
+  <button class="avatar-choice" onclick="chooseAvatar('🥷')">🥷</button>
+  <button class="avatar-choice" onclick="chooseAvatar('👾')">👾</button>
+  <button class="avatar-choice" onclick="chooseAvatar('🚀')">🚀</button>
+  <button class="avatar-choice" onclick="chooseAvatar('🐉')">🐉</button>
+  <button class="avatar-choice" onclick="chooseAvatar('🤖')">🤖</button>
+ </div>
+ <h3>Achievements</h3>
+ <div id="achievements"></div>
+</section>
+
+<section id="leaderboard" class="page">
+ <h1>🏆 LEADERBOARD</h1>
+ <p class="muted">Top scores saved on this device.</p>
+ <select id="boardGame" onchange="renderBoard()">
+  <option value="race">Speed Rush</option>
+  <option value="brain">Brain Test</option>
+  <option value="target">Target Rush</option>
+  <option value="snake">Snake X</option>
+ </select>
+ <div class="panel">
+  <table>
+   <thead><tr><th>Rank</th><th>Player</th><th>Score</th></tr></thead>
+   <tbody id="boardRows"></tbody>
+  </table>
+ </div>
+ <p class="muted">Play games, beat your records and climb the rankings!</p>
+</section>
+
+<section id="settings" class="page">
+ <h1>🎨 CUSTOMISE YOUR ARCADE</h1>
+ <div class="panel">
+  <h3>Choose your theme</h3>
+  <div class="theme-list">
+   <button class="theme-choice" onclick="setTheme('red')">🔴 Inferno</button>
+   <button class="theme-choice" onclick="setTheme('blue')">🔵 Cyber Blue</button>
+   <button class="theme-choice" onclick="setTheme('purple')">🟣 Galaxy</button>
+   <button class="theme-choice" onclick="setTheme('green')">🟢 Toxic Green</button>
+  </div>
+  <h3>Sound settings</h3>
+  <button id="soundButton" onclick="toggleSound()">🔊 SOUND ON</button>
+ </div>
+</section>
+
+<section id="play" class="page">
+ <div class="game-area">
+  <h2 id="gameTitle">GAME</h2>
+  <div id="gameContent"></div>
+  <div class="controls">
+   <button onclick="pauseGame()" id="pauseButton">⏸ PAUSE</button>
+   <button onclick="restartGame()">🔄 RESTART</button>
+   <button onclick="stopGame()">✖ EXIT</button>
+  </div>
+ </div>
+</section>
+
+</main>
+<footer>© 2026 DG ARCADE | Built for gamers ⚡</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let profile=JSON.parse(localStorage.getItem("dgProfile")||"null");
+let scores=JSON.parse(localStorage.getItem("dgScores")||"{}");
+let sound=true,gameTimer=null,paused=false,currentGame="";
+let gameScore=0,gameEnded=false;
+let avatar="🎮",theme="red";
+
+function saveProfile(){
+ localStorage.setItem("dgProfile",JSON.stringify(profile));
+}
+function saveScores(){
+ localStorage.setItem("dgScores",JSON.stringify(scores));
+}
+function setup(){
+ if(!profile){
+  let name=prompt("Welcome to DG ARCADE! Choose a username (3–16 characters):");
+  name=(name||"Player").trim().slice(0,16);
+  if(name.length<3)name="Player";
+  profile={name:name,avatar:"🎮",xp:0,games:0,theme:"red"};
+  saveProfile();
+ }
+ avatar=profile.avatar||"🎮";
+ theme=profile.theme||"red";
+ document.body.dataset.theme=theme==="red"?"":theme;
+ updateProfile();
+}
+function updateProfile(){
+ const level=Math.floor((profile.xp||0)/100)+1;
+ const progress=(profile.xp||0)%100;
+ $("smallAvatar").textContent=profile.avatar;
+ $("smallName").textContent=profile.name;
+ $("profileAvatar").textContent=profile.avatar;
+ $("profileName").textContent=profile.name;
+ $("profileLevel").textContent="Level "+level;
+ $("profileXP").textContent=(profile.xp||0)+" XP";
+ $("homeLevel").textContent=level;
+ $("homeXP").textContent=profile.xp||0;
+ $("homeGames").textContent=profile.games||0;
+ $("homeBar").style.width=progress+"%";
+ $("homeProgress").textContent=progress+" / 100 XP to next level";
+ renderAchievements();
+}
+function editProfile(){
+ let n=prompt("Enter your new username:",profile.name);
+ if(n&&n.trim().length>=3){
+  profile.name=n.trim().slice(0,16);saveProfile();updateProfile();
+ }
+}
+function chooseAvatar(a){
+ profile.avatar=a;saveProfile();updateProfile();
+}
+function setTheme(t){
+ profile.theme=t;theme=t;saveProfile();
+ document.body.dataset.theme=t==="red"?"":t;
+}
+function toggleSound(){
+ sound=!sound;
+ $("soundButton").textContent=sound?"🔊 SOUND ON":"🔇 SOUND OFF";
+}
+function beep(freq=500){
+ if(!sound)return;
+ try{
+  const c=new(window.AudioContext||window.webkitAudioContext)();
+  const o=c.createOscillator(),g=c.createGain();
+  o.frequency.value=freq;o.connect(g);g.connect(c.destination);
+  g.gain.value=.04;o.start();o.stop(c.currentTime+.08);
+ }catch(e){}
+}
+function showPage(id,btn){
+ stopTimer();
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+}
+function startGame(name){
+ stopTimer();currentGame=name;gameScore=0;gameEnded=false;paused=false;
+ showPage("play");
+ $("gameTitle").textContent=name;
+ $("gameContent").innerHTML="";
+ $("pauseButton").textContent="⏸ PAUSE";
+}
+function stopTimer(){
+ if(gameTimer){clearInterval(gameTimer);gameTimer=null}
+}
+function pauseGame(){
+ if(!gameTimer||gameEnded)return;
+ paused=!paused;
+ $("pauseButton").textContent=paused?"▶ RESUME":"⏸ PAUSE";
+}
+function finishGame(score){
+ if(gameEnded)return;
+ gameEnded=true;stopTimer();
+ score=Math.max(0,Math.floor(score));
+ const key=currentGame;
+ profile.xp=(profile.xp||0)+Math.max(5,score);
+ profile.games=(profile.games||0)+1;
+ saveProfile();updateProfile();
+ scores[key]=scores[key]||[];
+ scores[key].push({name:profile.name,score:score});
+ scores[key].sort((a,b)=>b.score-a.score);
+ scores[key]=scores[key].slice(0,20);
+ saveScores();
+ $("gameContent").innerHTML+=`<h2>🏁 GAME OVER!</h2>
+ <p>Final score: <b>${score}</b></p>
+ <p>You earned ${Math.max(5,score)} XP!</p>`;
+}
+function restartGame(){
+ if(currentGame==="race")startRace();
+ if(currentGame==="snake")startSnake();
+ if(currentGame==="brain")startBrain();
+ if(currentGame==="target")startTarget();
+}
+function stopGame(){
+ stopTimer();showPage("games");
+}
+function renderBoard(){
+ const k=$("boardGame").value;
+ const list=scores[k]||[];
+ $("boardRows").innerHTML=list.length?list.map((v,i)=>
+ `<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${escapeHTML(v.name)}</td><td>${v.score}</td></tr>`
+ ).join(""):'<tr><td colspan="3">No scores yet. Play a game!</td></tr>';
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderAchievements(){
+ const list=[];
+ if(profile.games>=1)list.push("🎮 First Game");
+ if(profile.games>=5)list.push("🔥 Arcade Regular");
+ if(profile.xp>=100)list.push("⭐ Level Up");
+ if(profile.xp>=500)list.push("💎 XP Collector");
+ $("achievements").innerHTML=list.length?list.map(x=>`<span class="badge-item">${x}</span>`).join(""):"<p class='muted'>Play games to unlock achievements!</p>";
+}
+function random(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+
+// SPEED RUSH
+function startRace(){
+ startGame("🏎️ SPEED RUSH");
+ $("gameContent").innerHTML=`
+ <p>Dodge traffic and collect coins!</p>
+ <p id="raceScore">Score: 0 | Coins: 0</p>
+ <div id="raceTrack">
+  <div class="road-line"></div><div class="road-line two"></div>
+  <div class="racer" id="racer">🏎️</div>
+  <div class="traffic" id="traffic">🚚</div>
+  <div class="coin" id="coin">🪙</div>
+ </div>
+ <div class="controls">
+  <button onclick="raceMove(-1)">⬅ LEFT</button>
+  <button onclick="raceMove(1)">RIGHT ➡</button>
+ </div>`;
+ let lane=1,obLane=random(0,2),coinLane=random(0,2);
+ let y=-40,cy=-200,score=0,coins=0,speed=7;
+ function draw(){
+  $("racer").style.left=(lane*33.33+16.66)+"%";
+  $("traffic").style.left=(obLane*33.33+16.66)+"%";
+  $("traffic").style.top=y+"px";
+  $("coin").style.left=(coinLane*33.33+16.66)+"%";
+  $("coin").style.top=cy+"px";
+ }
+ window.raceMove=d=>{
+  if(paused||gameEnded)return;
+  lane=Math.max(0,Math.min(2,lane+d));draw();
+ };
+ gameTimer=setInterval(()=>{
+  if(paused||gameEnded)return;
+  y+=speed;cy+=speed;
+  if(y>330){
+   y=-50;obLane=random(0,2);score+=10;
+   speed=Math.min(14,speed+.2);
+  }
+  if(cy>330){cy=-random(120,300);coinLane=random(0,2)}
+  if(y>285&&y<355&&lane===obLane){
+   finishGame(score+coins*5);return;
+  }
+  if(cy>290&&cy<350&&lane===coinLane){
+   coins++;score+=5;cy=-random(150,350);coinLane=random(0,2);beep(850);
+  }
+  $("raceScore").textContent=`Score: ${score} | Coins: ${coins}`;
+  draw();
+ },45);
+ draw();
+}
+
+// BRAIN TEST
+function startBrain(){
+ startGame("🧠 BRAIN TEST");
+ let a,b,answer,score=0,time=30;
+ $("gameContent").innerHTML=`
+ <h2 id="question"></h2>
+ <input id="brainAnswer" type="number" placeholder="Your answer">
+ <button onclick="submitBrain()">SUBMIT</button>
+ <p id="brainScore">Score: 0</p><p id="brainTime">Time: 30</p>`;
+ function next(){
+  a=random(1,20);b=random(1,20);answer=a+b;
+  $("question").textContent=`${a} + ${b} = ?`;
+  $("brainAnswer").value="";
+ }
+ window.submitBrain=()=>{
+  if(paused||gameEnded)return;
+  if(Number($("brainAnswer").value)===answer){score+=10;beep(700)}
+  $("brainScore").textContent="Score: "+score;next();
+ };
+ next();
+ gameTimer=setInterval(()=>{
+  if(paused||gameEnded)return;
+  time--;$("brainTime").textContent="Time: "+time;
+  if(time<=0)finishGame(score);
+ },1000);
+}
+
+// TARGET RUSH
+function startTarget(){
+ startGame("🎯 TARGET RUSH");
+ let score=0,time=20;
+ $("gameContent").innerHTML=`
+ <p>Hit the target before time runs out!</p>
+ <p id="targetScore">Score: 0</p>
+ <p id="targetTime">Time: 20</p>
+ <div id="targetArea"><button id="targetButton">🎯</button></div>`;
+ function move(){
+  $("targetButton").style.left=random(5,80)+"%";
+  $("targetButton").style.top=random(5,75)+"%";
+ }
+ $("targetButton").onclick=()=>{
+  if(paused||gameEnded)return;
+  score+=10;beep(850);
+  $("targetScore").textContent="Score: "+score;move();
+ };
+ move();
+ gameTimer=setInterval(()=>{
+  if(paused||gameEnded)return;
+  time--;$("targetTime").textContent="Time: "+time;
+  if(time<=0)finishGame(score);
+ },1000);
+}
+
+// SNAKE X
+function startSnake(){
+ startGame("🐍 SNAKE X");
+ $("gameContent").innerHTML=`
+ <p>Swipe the board or use the arrow buttons!</p>
+ <p id="snakeScore">Score: 0</p>
+ <div id="snakeBoard"></div>
+ <div class="controls">
+  <button onclick="snakeDirection(0,-1)">⬆️</button>
+  <button onclick="snakeDirection(-1,0)">⬅️</button>
+  <button onclick="snakeDirection(0,1)">⬇️</button>
+  <button onclick="snakeDirection(1,0)">➡️</button>
+ </div>
+ <p id="snakeMessage">Eat the yellow food!</p>`;
+ let snake=[112,113,114],food=55,dx=1,dy=0,score=0;
+ const board=$("snakeBoard");
+ function draw(){
+  board.innerHTML="";
+  for(let i=0;i<225;i++){
+   let cell=document.createElement("div");cell.className="cell";
+   if(snake.includes(i))cell.classList.add("snake");
+   if(i===food)cell.classList.add("food");
+   board.appendChild(cell);
+  }
+ }
+ window.snakeDirection=(x,y)=>{
+  if(x===-dx&&y===-dy)return;
+  dx=x;dy=y;
+ };
+ // Swipe and drag controls
+ let startX=0,startY=0;
+ board.addEventListener("pointerdown",e=>{
+  startX=e.clientX;startY=e.clientY;
+  board.setPointerCapture(e.pointerId);
+ });
+ board.addEventListener("pointerup",e=>{
+  const diffX=e.clientX-startX,diffY=e.clientY-startY;
+  if(Math.max(Math.abs(diffX),Math.abs(diffY))<12)return;
+  if(Math.abs(diffX)>Math.abs(diffY)){
+   snakeDirection(diffX>0?1:-1,0);
+  }else{
+   snakeDirection(0,diffY>0?1:-1);
+  }
+ });
+ function tick(){
+  if(paused||gameEnded)return;
+  let head=snake[snake.length-1];
+  let x=head%15+dx,y=Math.floor(head/15)+dy;
+  let next=y*15+x;
+  let eating=next===food;
+  let body=eating?snake:snake.slice(1);
+  if(x<0||x>=15||y<0||y>=15||body.includes(next)){
+   finishGame(score);return;
+  }
+  snake.push(next);
+  if(eating){
+   score+=10;beep(900);
+   $("snakeScore").textContent="Score: "+score;
+   do{food=random(0,224)}while(snake.includes(food));
+  }else snake.shift();
+  draw();
+ }
+ draw();
+ gameTimer=setInterval(tick,180);
+}
+
+setup();
+renderBoard();
+</script>
+</body>
+</html>
